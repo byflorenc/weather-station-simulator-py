@@ -87,3 +87,50 @@ class StationFactory:
         for sensor_type in types:
             station.sensors.add(SensorFactory.create(sensor_type))
         return station
+
+
+def format_readings(readings):
+    return "; ".join(f"{r['name']}: {r['value']} {r['unit']}" for r in readings)
+
+
+# Наблюдатель 1: журнал записывает каждое событие
+class Journal:
+    def __init__(self):
+        self.entries = []
+
+    def update(self, event):
+        time = event["time"].strftime("%H:%M:%S")
+        action = "Добавлена станция" if event["type"] == "added" else "Замер"
+        self.entries.append(f"{time} · {action} «{event['station']}» · {format_readings(event['readings'])}")
+
+
+# Наблюдатель 2: собирает все значения и считает статистику
+class Aggregator:
+    def __init__(self):
+        self.data = {}
+
+    def update(self, event):
+        for r in event["readings"]:
+            if r["name"] not in self.data:
+                self.data[r["name"]] = {"unit": r["unit"], "min": r["min"], "max": r["max"], "values": []}
+            self.data[r["name"]]["values"].append(r["value"])
+
+    def report(self):
+        if not self.data:
+            return "Данных пока нет"
+        lines = ["ОТЧЁТ ПО ПОГОДЕ", ""]
+        for name, info in self.data.items():
+            values = info["values"]
+            average = sum(values) / len(values)
+            filled = round((average - info["min"]) / (info["max"] - info["min"]) * 20)
+            lines.append(f"{name} (замеров: {len(values)})")
+            lines.append(f"  мин {min(values)}, макс {max(values)}, среднее {average:.1f} {info['unit']}")
+            lines.append("  " + "█" * filled + "░" * (20 - filled) + f" диапазон {info['min']}…{info['max']}")
+            lines.append("")
+        return "\n".join(lines)
+
+
+journal = Journal()
+aggregator = Aggregator()
+events.subscribe(journal)
+events.subscribe(aggregator)
