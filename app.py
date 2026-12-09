@@ -134,3 +134,93 @@ journal = Journal()
 aggregator = Aggregator()
 events.subscribe(journal)
 events.subscribe(aggregator)
+
+
+stations = []
+
+
+def add_station(name, types):
+    station = StationFactory.create(name, types)
+    stations.append(station)
+    # сразу измеряем, чтобы пользователь увидел значения новой станции
+    events.publish({"type": "added", "station": name, "readings": station.measure()})
+    return station
+
+
+def measure_all():
+    for station in stations:
+        events.publish({"type": "reading", "station": station.name, "readings": station.measure()})
+
+
+def save_report(filename="weather-report.txt"):
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(aggregator.report())
+
+
+def ask_add_station():
+    name = input("Название станции: ").strip()
+    if not name:
+        print("Название не может быть пустым")
+        return
+    keys = list(SENSOR_TYPES)
+    for number, key in enumerate(keys, 1):
+        print(f"  {number}. {SENSOR_TYPES[key][0]}")
+    answer = input("Номера датчиков через пробел: ").split()
+    if not answer or not all(a.isdigit() and 1 <= int(a) <= len(keys) for a in answer):
+        print("Нужно ввести номера из списка")
+        return
+    station = add_station(name, [keys[int(a) - 1] for a in answer])
+    print("Станция добавлена. Значения датчиков:")
+    print("  " + format_readings(station.last).replace("; ", "\n  "))
+
+
+def show_stations():
+    if not stations:
+        print("Станций пока нет")
+    for station in stations:
+        print(station.name)
+        print("  " + format_readings(station.last).replace("; ", "\n  "))
+
+
+def show_journal():
+    if not journal.entries:
+        print("Событий пока нет")
+    for entry in reversed(journal.entries[-20:]):
+        print(entry)
+
+
+def main():
+    menu = """
+=== Погодные наблюдения ===
+1. Добавить станцию
+2. Показать станции
+3. Сделать замер всех станций
+4. Сводка
+5. Журнал
+6. Сохранить отчёт в файл
+0. Выход"""
+    while True:
+        print(menu)
+        choice = input("Выберите пункт: ").strip()
+        if choice == "1":
+            ask_add_station()
+        elif choice == "2":
+            show_stations()
+        elif choice == "3":
+            measure_all()
+            print("Замер выполнен")
+        elif choice == "4":
+            print(aggregator.report())
+        elif choice == "5":
+            show_journal()
+        elif choice == "6":
+            save_report()
+            print("Отчёт сохранён в weather-report.txt")
+        elif choice == "0":
+            break
+        else:
+            print("Нет такого пункта")
+
+
+if __name__ == "__main__":
+    main()
