@@ -1,0 +1,26 @@
+sequenceDiagram
+    actor User as Пользователь
+    participant Factory as StationFactory
+    participant Station as WeatherStation
+    participant Group as SensorGroup
+    participant Events as Events
+    participant Log as Journal
+    participant Agg as Aggregator
+
+    Note over User,Agg: Добавление новой станции
+    User->>Factory: create(название, датчики)
+    Factory-->>User: станция с группой датчиков
+    User->>Station: measure()
+    Station->>Group: read()
+    Group-->>Station: значения всех датчиков
+    User->>Events: publish(станция добавлена)
+    Events->>Log: update(event)
+    Events->>Agg: update(event)
+
+    Note over User,Agg: Замер всех станций
+    User->>Station: measure()
+    Station->>Group: read()
+    User->>Events: publish(замер)
+    Events->>Log: update(event)
+    Events->>Agg: update(event)
+    User->>Agg: report()

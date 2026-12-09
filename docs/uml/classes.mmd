@@ -1,0 +1,38 @@
+classDiagram
+    direction LR
+    class Sensor {
+        +read()
+    }
+    class SensorGroup {
+        +add(child)
+        +read()
+    }
+    class WeatherStation {
+        +measure()
+    }
+    class SensorFactory {
+        +create(type)
+    }
+    class StationFactory {
+        +create(name, types)
+    }
+    class Events {
+        +subscribe(observer)
+        +publish(event)
+    }
+    class Journal {
+        +update(event)
+    }
+    class Aggregator {
+        +update(event)
+        +report()
+    }
+
+    SensorGroup o--> Sensor : содержит
+    SensorGroup o--> SensorGroup : содержит
+    WeatherStation *--> SensorGroup : sensors
+    SensorFactory ..> Sensor : создаёт
+    StationFactory ..> WeatherStation : создаёт
+    StationFactory ..> SensorFactory : использует
+    Events --> Journal : уведомляет
+    Events --> Aggregator : уведомляет
